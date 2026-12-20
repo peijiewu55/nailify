@@ -1,0 +1,20 @@
+{
+  "pixel_conservation": true,
+  "rgb_mse": 7242.298349921842,
+  "initial_mean_move_pixels": 20.42760312089584,
+  "interframe_mean_move_pixels": 4.857062850427272,
+  "cumulative_mean_move_pixels": 433.2779454072139,
+  "loop_seam_mean_move_pixels": 36.180234031678786,
+  "internal_mean_cost": 0.11417609038940552,
+  "objective": 243638910.8119826,
+  "ssim": 0.2849773505782581,
+  "gmsd": 0.2893320699797673,
+  "initial_mean_move_normalized": 0.11348668400497688,
+  "second_order_mean_pixels": 8.50389116245467,
+  "local_motion_difference_pixels": 7.872274952836839,
+  "epe_pixels": null,
+  "interframe_mean_move_normalized": 0.02698368250237373,
+  "second_order_mean_normalized": 0.04724383979141483,
+  "local_motion_difference_normalized": 0.043734860849093546,
+  "epe_normalized": null
+}
