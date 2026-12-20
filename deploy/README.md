@@ -32,7 +32,7 @@ sudo journalctl -u nailify-update.service -n 40 --no-pager
 readlink /opt/nailify/current
 ```
 
-要立即检查一次，可执行 `sudo systemctl start nailify-update.service`。网络故障会在下一轮重试。若连续构建失败，先查日志并修正代码或补齐依赖。
+要立即检查一次，可执行 `sudo systemctl start nailify-update.service`。Git 拉取失败时同一轮最多尝试三次，仍失败则等待下一轮。若连续构建失败，先查日志并修正代码或补齐依赖。
 
 若上线后发现问题，可在没有运行中实验时手动回退。先停定时器，等正在进行的更新完成，确认 `previous` 存在再执行回退。回退只切换程序版本，私有实验保持原样。
 

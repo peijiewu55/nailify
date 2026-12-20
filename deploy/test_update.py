@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch, call
+from unittest.mock import patch, call, Mock
 
 from deploy import update
 
@@ -65,6 +65,19 @@ class SwitchTests(unittest.TestCase):
     def test_reject_invalid_version(self):
         with self.assertRaises(ValueError):
             update.release("../private")
+
+    @patch.object(update.time, "sleep")
+    @patch.object(update.subprocess, "check_output", return_value="b" * 40)
+    @patch.object(update.subprocess, "run")
+    def test_retry_and_fail_closed(self, run, output, sleep):
+        run.side_effect = [Mock(returncode=128), Mock(returncode=0)]
+        self.assertEqual(update.fetch(), self.new)
+        self.assertEqual(run.call_count, 2)
+        run.side_effect = [Mock(returncode=128)] * 3
+        with self.assertRaises(SystemExit):
+            update.fetch()
+        output.assert_called_once()
+        self.assertEqual(update.target(update.CURRENT), self.old)
 
 
 if __name__ == "__main__":

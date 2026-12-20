@@ -44,9 +44,20 @@ def point(link, dest):
 
 
 def fetch():
-    subprocess.run(GIT + ["-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=60",
-                          "fetch", "--no-tags", "--no-recurse-submodules", REMOTE,
-                          "refs/heads/main:refs/heads/main"], timeout=900, check=True)
+    # A small ref advertisement can arrive slowly. Retry stalled transfers without
+    # changing global Git settings or installing a stale cache after a failure.
+    deadline = time.monotonic() + 900
+    for attempt, protocol in enumerate(("HTTP/1.1", "HTTP/2", "HTTP/1.1"), 1):
+        command = GIT + ["-c", "http.version=" + protocol, "-c", "http.lowSpeedLimit=1",
+                         "-c", "http.lowSpeedTime=30", "fetch", "--no-tags",
+                         "--no-recurse-submodules", REMOTE, "refs/heads/main:refs/heads/main"]
+        result = subprocess.run(command, timeout=max(1, deadline - time.monotonic()))
+        if result.returncode == 0:
+            break
+        if attempt == 3 or time.monotonic() >= deadline:
+            raise SystemExit("Fetch failed, keeping the active release until the next check")
+        print(f"Fetch attempt {attempt} failed, retrying", flush=True)
+        time.sleep(3 * attempt)
     sha = subprocess.check_output(GIT + ["rev-parse", "--verify", "refs/heads/main^{commit}"],
                                   text=True).strip()
     return release(sha)
