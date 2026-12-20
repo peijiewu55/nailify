@@ -1,0 +1,16 @@
+[Unit]
+Description=Check Nailify main, validate a release and switch both services
+Wants=network-online.target
+After=network-online.target nailify-gallery.service nailify-workbench.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/nailify/admin/update.py
+RuntimeDirectory=nailify-update
+TimeoutStartSec=25min
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/nailify /var/cache/nailify-update
+NoNewPrivileges=yes
+InaccessiblePaths=/var/lib/nailify
