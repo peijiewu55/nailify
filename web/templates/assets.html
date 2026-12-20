@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "ui.html" import upload %}
+{% block content %}
+{% for title,collection,param in [('原图',sources,'source'),('目标 GIF',targets,'target')] %}
+<h2>{{title}}</h2>
+<div class="library">{% for name,item in collection.items() %}
+<div class="panel"><a href="{{item.url}}" target="_blank" rel="noopener"><img src="{{item.url}}" alt="{{name}}"></a>
+<h3>{{name}}</h3><p>{{item.width}} × {{item.height}} · {{item.format}} · {{item.frames}} 帧</p><a href="/experiment?{{param}}={{name}}">用于实验 →</a></div>
+{% endfor %}</div>{% endfor %}
+<div class="grid">{{upload('sources','原图','image/*')}}{{upload('targets','目标 GIF','.gif')}}</div>
+{% endblock %}

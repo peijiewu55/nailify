@@ -1,7 +1,8 @@
 {% for id,job in jobs %}
-<div class="job" data-active="{{ 1 if not job.error and not job.result else 0 }}">
-<strong>任务 {{id}}</strong><ol class="steps">{% for step in job.steps %}
+<div class="job panel" data-active="{{ 1 if not job.error and not job.result else 0 }}">
+<div class="row"><strong>{{job.config.source}} · {{job.config.solver}} / {{job.config.animation}}</strong>
+<span>{{job.config.side or '原生'}} · {{job.config.frames}} 帧 · {{(job.get('ended',now)-job.started)|int}} 秒</span></div><small>任务 {{id}}</small><ol class="steps">{% for step in job.steps %}
 <li class="{{'failed' if job.error and step==job.current else 'now' if step==job.current else 'done' if loop.index0 < job.steps.index(job.current) else ''}}">{{step}}</li>
 {% endfor %}</ol>
-{% if job.error %}<p role="alert">失败 · {{job.error}}</p>{% elif job.result %}<a target="_blank" rel="noopener" href="{{url_for('viewer',name=job.result+'/run.json')}}">查看实验记录 ↗</a>{% endif %}</div>
+{% if job.error %}<p role="alert">失败 · {{job.error}}</p>{% elif job.result %}<a target="_blank" rel="noopener" href="{{url_for('viewer',name=job.result+'/run.json')}}">查看实验记录 ↗</a>　<a href="/gallery?id={{job.result.split('__')[-1]}}">查看结果 →</a>{% endif %}</div>
 {% else %}<p>暂无任务。运行实验后，这里会显示各阶段进度。</p>{% endfor %}

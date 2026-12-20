@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ pages[page] }} · Nailify</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/workbench.js"></script>
+</head>
+<body>
+<aside class="rail">
+  <a class="brand" href="/"><i aria-hidden="true"></i>Nailify</a>
+  <nav>
+    {% for key, title in pages.items() %}
+    {% if key in ['home','compare','assets'] %}<small>{{ {'home':'工作台','compare':'研究','assets':'管理'}[key] }}</small>{% endif %}
+    <a href="{{url_for('index',page=key)}}" {% if page==key %}aria-current="page"{% endif %}>
+      <span class="icon" aria-hidden="true">{{ ['▦','▧','＋','◫','▥','▤','⌘','☷'][loop.index0] }}</span>{{title}}
+    </a>
+    {% endfor %}
+  </nav>
+  <footer><i></i> 本地工作台</footer>
+</aside>
+<main>
+<header><h1>{{pages[page]}}</h1>{% if page!='experiment' %}<a class="primary" href="/experiment">＋ 新建实验</a>{% endif %}</header>
+{% for msg in get_flashed_messages() %}<p class="notice" role="status">{{msg}}</p>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+</body></html>

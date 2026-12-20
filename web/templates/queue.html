@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% from "ui.html" import help %}
+{% block content %}
+<h2>本次服务会话 {{help('任务按顺序执行，切换页面后继续运行。服务重启后可在画廊查看已保存的结果。')}}</h2>
+<div id="tasks" aria-live="polite">{% include "tasks.html" %}</div>
+{% endblock %}

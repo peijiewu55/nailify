@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "ui.html" import csrf,help %}
+{% macro select(k,title,items,default,tip) %}
+<label>{{title}} {{help(tip)}}<select name="{{k}}" required>
+{% for name in items %}<option {% if name==request.args.get(k,default) %}selected{% endif %}>{{name}}</option>{% endfor %}
+</select></label>
+{% endmacro %}
+{% block content %}
+<form method="post" action="/run" class="experiment">
+{{csrf()}}
+<div>
+<fieldset class="panel"><legend>输入素材</legend>
+{{select('source','原图',sources,'sunflower','像素颜色全部来自裁剪缩放后的原图。')}}
+{{select('target','目标 GIF',targets,'nailong-laugh','使用目标动画的颜色和动作指导像素重排。')}}
+</fieldset>
+<fieldset class="panel"><legend>算法与规格</legend>
+{{select('solver','求解器',solvers,'multiscale','决定每一帧中每个原图像素的位置。')}}
+{{select('animation','动画算法',animations,'soft','决定像素在原图、各目标帧之间如何移动或过渡。')}}
+<label>快捷配置<select id="preset"><option value="0">原生完整</option><option value="32">快速测试 · 32²</option><option value="64">标准实验 · 64²</option><option value="128">高清全帧 · 128²</option><option value="custom">自定义</option></select></label>
+<label>方形目标取景<select name="crop"><option value="top">靠上裁剪</option><option value="center">居中裁剪</option></select></label>
+<label>边长 {{help('0 保留原始长宽比。正整数表示裁为相应边长的正方形。')}}<input type="number" name="side" min="0" value="0" required></label>
+<label>目标帧数 {{help('从目标 GIF 等间距采样，保留各区间播放时间。')}}<input type="number" name="frames" min="1" value="86" required></label>
+<details><summary>高级参数</summary>
+<label>随机种子 {{help('使用相同种子复现含随机步骤的求解。')}}<input type="number" min="0" name="seed" value="12345" required></label>
+<label>移动权重 {{help('权重越高通常越倾向于减小移动。具体含义取决于求解器。')}}<input type="number" min="0" step="any" name="motion_weight" value="0.1" required></label>
+<label>优化轮数 {{help('控制初始化后的细调次数，耗时会随轮数增加。')}}<input type="number" min="0" name="sweeps" value="8" required></label>
+<label><input type="checkbox" name="close_loop"> 求解时考虑首尾衔接</label>
+</details>
+</fieldset>
+<div class="toolbar"><button class="primary" name="action" value="all">运行全部阶段</button>{{help('依次求解、渲染、导出并调用 benchmark。')}}<button name="action" value="solve">只求解</button>{{help('只计算并保存像素排列。')}}</div>
+</div>
+<div><section class="panel preview">
+<h2>输入预览</h2>
+{% for name,label in [('source','原图'),('target','目标 GIF'),('crop','原图取景')] %}<figure><img id="{{name}}-image" alt="{{label}}"><figcaption>{{label}}</figcaption></figure>{% endfor %}
+<p id="size"></p>
+</section>
+<section class="panel"><h3>复用已有排列 {{help('沿用所选实验的全部求解参数。渲染使用左侧选择的动画，重新评测更新原记录。')}}</h3>
+<select name="parent" aria-label="已有排列"><option value="">选择实验</option>
+{% for r in records if r.saved %}<option value="{{r.key}}" {% if request.args.get('parent')==r.key %}selected{% endif %}>{{r.config.source}} · {{r.config.solver}} · {{r.width}}×{{r.height}} · {{r.config.frames}} 帧 · {{r.id}}</option>{% endfor %}
+</select><div class="toolbar"><button name="action" value="render" formnovalidate>重新渲染</button><button name="action" value="evaluate" formnovalidate>重新评测</button></div>
+</section></div>
+</form>
+<script id="materials" type="application/json">{{[sources,targets]|tojson}}</script>
+{% endblock %}

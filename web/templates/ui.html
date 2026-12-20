@@ -1,0 +1,30 @@
+{% macro help(text) -%}
+<button type="button" class="hint" aria-label="{{text}}" data-help="{{text}}">?</button>
+{%- endmacro %}
+{% macro csrf() %}<input type="hidden" name="token" value="{{session.token}}">{% endmacro %}
+{% macro links(r) %}
+<div class="links">
+{% if r.output %}<a href="/files/{{r.key}}/laugh.gif">笑动作 GIF</a><a href="/files/{{r.key}}/roundtrip.gif">往返 GIF</a>{% endif %}
+{% if r.metrics %}<a href="/view/{{r.key}}/metrics.json">完整评测</a>{% endif %}
+<a href="/view/{{r.key}}/run.json">实验记录</a>
+{% if r.saved %}<a href="/view/{{r.key}}/assignments.npy">排列 NPY</a>{% endif %}
+</div>
+{% endmacro %}
+{% macro metrics(r) %}
+{% if r.metrics %}
+<dl class="metrics">
+{% for title,val in [('SSIM ↑','%.4f'|format(r.metrics.ssim)),('RGB MSE ↓','%.1f'|format(r.metrics.rgb_mse)),('累计移动 ↓','%.2f px'|format(r.metrics.cumulative_mean_move_pixels)),('求解时间','%.2f s'|format(r.solve_seconds))] %}
+<div><dt>{{title}}</dt><dd>{{val}}</dd></div>
+{% endfor %}
+</dl>
+{% endif %}
+{% endmacro %}
+{% macro upload(kind,label,accept) %}
+<form method="post" action="/upload/{{kind}}" enctype="multipart/form-data" class="panel">
+  {{csrf()}}<h3>上传{{label}} {{help('标识以小写字母开头，限 48 位，可含小写字母、数字、下划线和连字符。')}}</h3>
+  <label>唯一标识<input name="name" required pattern="[a-z][a-z0-9_\-]{0,47}"></label>
+  <label class="drop"><strong>选择文件</strong><span>或将一个文件拖到这里</span><input type="file" name="file" accept="{{accept}}" required aria-label="选择{{label}}"></label>
+  {% if accept=='.py' %}<label><input type="checkbox" name="trusted" value="yes" required> 我信任此文件，运行时将执行其 Python 代码</label>{% endif %}
+  <button>上传{{label}}</button>
+</form>
+{% endmacro %}

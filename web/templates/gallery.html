@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "ui.html" import links,metrics,help %}
+{% block content %}
+<form class="toolbar" id="filters">
+{% for k,label in [('source','原图'),('solver','求解器'),('animation','动画'),('size','尺寸'),('frames','帧数')] %}
+<select name="{{k}}" aria-label="{{label}}"><option value="">全部{{label}}</option></select>
+{% endfor %}
+<select name="sort" aria-label="排序"><option value="date">最新实验</option><option value="ssim">SSIM 最高</option><option value="time">求解最快</option></select>
+<label><input type="checkbox" name="stars"> 仅收藏</label><button type="button" id="layout">列表视图</button><a href="/gallery">重置</a>
+</form>
+<form action="/compare" id="selection">
+<div class="row"><span id="found"></span><div><button class="primary">同步对比所选实验</button> {{help('选择 2 至 4 组带动画的实验，在同一条时间轴上查看。收藏保存在当前浏览器。')}}</div></div>
+<div class="grid" id="cards">
+{% for r in records %}
+<article class="panel" data-id="{{r.id}}" data-source="{{r.config.source}}" data-solver="{{r.config.solver}}" data-animation="{{r.config.animation}}" data-size="{{r.width}}×{{r.height}}" data-frames="{{r.config.frames}}" data-ssim="{{r.metrics.get('ssim',-2)}}" data-time="{{r.get('solve_seconds',1e10)}}">
+<div class="row"><h3>{{r.config.source}} · {{r.config.solver}} / {{r.config.animation}}</h3><button type="button" class="star" aria-label="收藏实验">☆</button></div>
+<p>{{r.config.target}} · {{r.width}}×{{r.height}} · {{r.config.frames}} 个目标帧 · {{r.status}}</p>
+{% if r.output %}
+<div class="pair"><img src="{{sources[r.config.source].url}}" alt="原图" loading="lazy"><img src="/files/{{r.key}}/roundtrip.gif" alt="往返动画" loading="lazy"></div>
+<label><input type="checkbox" name="id" value="{{r.id}}"> 加入对比</label>
+{% endif %}
+{{metrics(r)}}{{links(r)}}
+<details {% if request.args.get('id')==r.id %}open{% endif %}><summary>实验详情 · {{r.id}}</summary>
+<p>权重 {{r.config.motion_weight}} · 种子 {{r.config.seed}} · {{r.config.sweeps}} 轮 · {{'闭环' if r.config.close_loop else '开环'}}</p>
+{% if r.output %}<p>目标 {{r.durations_ms|sum}} ms · 笑动作 {{r.output.laugh.duration_ms}} ms · 最短帧 {{r.output.laugh.min_delay_ms}} ms</p>{% endif %}
+{% if r.saved %}<a href="/experiment?parent={{r.key}}&animation={{r.config.animation}}">用这份排列重新渲染或评测 →</a>{% endif %}</details>
+{% if r.error %}<p role="alert">{{r.error}}</p>{% endif %}
+</article>
+{% endfor %}
+</div></form>
+{% endblock %}

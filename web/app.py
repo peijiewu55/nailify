@@ -2,6 +2,9 @@
 import ast
 import csv
 import json
+import math
+from io import BytesIO
+from time import time
 from itertools import islice
 import os
 import re
@@ -17,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 if (ROOT / ".nailify-deps").is_dir():
     sys.path.insert(0, str(ROOT / ".nailify-deps"))
 from flask import Flask, abort, flash, redirect, render_template, request, send_file, session, url_for
-from PIL import Image
+from PIL import Image, ImageOps
 import numpy as np
 import workbench as wb
 
@@ -35,25 +38,107 @@ def validate_request():
         abort(403)
 
 
-@app.get("/")
-def index():
-    records = wb.runs()
-    selected = request.args.get("source", "")
-    items = []
-    for key, r in records.items():
-        if selected and r["config"]["source"] != selected:
-            continue
-        folder = wb.DATA / key
-        items.append((key, r, wb.read(folder / "metrics.json") if (folder / "metrics.json").exists() else {}))
-    summary = wb.DATA / "summaries/averages.csv"
-    averages = []
-    if summary.exists():
-        with summary.open(encoding="utf-8-sig", newline="") as f:
-            averages = list(csv.DictReader(f))
-    return render_template("index.html", sources=wb.assets("sources"), targets=wb.assets("targets"),
-                           solvers=wb.plugins("solvers"), animations=wb.plugins("animations"),
-                           items=items, averages=averages, selected=selected, jobs=list(jobs.items())[::-1],
-                           parents=[k for k in records if (wb.DATA/k/"assignments.npy").is_file()])
+PAGES = {"home": "实验总览", "gallery": "实验画廊", "experiment": "新建实验",
+         "compare": "算法对比", "analytics": "性能分析", "assets": "素材管理",
+         "algorithms": "算法管理", "queue": "任务中心"}
+
+
+def catalog(kind):
+    items = {}
+    for name, path in wb.assets(kind).items():
+        with Image.open(path) as image:
+            items[name] = dict(url=url_for("media", name=path.relative_to(wb.DATA).as_posix()),
+                               width=image.width, height=image.height, frames=getattr(image, "n_frames", 1),
+                               format=image.format)
+    return items
+
+
+def experiments():
+    records = []
+    featured = wb.read(wb.DATA / "featured.json") if (wb.DATA / "featured.json").exists() else []
+    for key, run in wb.runs().items():
+        directory = wb.DATA / key
+        metrics = directory / "metrics.json"
+        records.append(dict(run, key=key, id=directory.name.split("__")[-1],
+                            metrics=wb.read(metrics) if metrics.is_file() else {},
+                            saved=(directory / "assignments.npy").is_file(),
+                            featured=key in featured))
+    records.sort(key=lambda r: r["created"], reverse=True)
+    return records, [r for key in featured for r in records if r["key"] == key]
+
+
+def read_summary(filename):
+    path = wb.DATA / "summaries" / filename
+    if not path.is_file():
+        return []
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def analysis_data():
+    averages = read_summary("averages.csv")
+    cases = read_summary("per_case.csv")
+    reference = wb.DATA / "summaries" / "photo-suite.json"
+    if reference.exists():
+        suite = wb.read(reference)
+        averages.extend(suite["averages"])
+        cases.extend(suite["cases"])
+    return averages, cases
+
+
+@app.get("/", defaults={"page": "home"})
+@app.get("/<page>")
+def index(page):
+    if page not in PAGES:
+        abort(404)
+    records, featured = experiments()
+    sources, targets = catalog("sources"), catalog("targets")
+    solvers, animations = wb.plugins("solvers"), wb.plugins("animations")
+    descriptions = {}
+    if page == "algorithms":
+        for kind, paths in (("solvers", solvers), ("animations", animations)):
+            for name, path in paths.items():
+                try:
+                    doc = ast.get_docstring(ast.parse(path.read_text(encoding="utf-8-sig")))
+                except (SyntaxError, UnicodeError):
+                    doc = "文件格式异常，请检查源代码。"
+                descriptions[kind, name] = doc or "暂无算法说明"
+    selected = request.args.getlist("id")
+    choices = [r for r in records if r.get("output")]
+    comparison = [r for uid in selected[:4] for r in choices if r["id"] == uid]
+    if not selected:
+        comparison = [r for r in featured if r.get("output")][:4] or choices[:4]
+    averages, cases = analysis_data() if page == "analytics" else ([], [])
+    return render_template(page + ".html", pages=PAGES, page=page, records=records,
+                           featured=featured, sources=sources, targets=targets,
+                           solvers=solvers, animations=animations, descriptions=descriptions,
+                           choices=choices, comparison=comparison,
+                           averages=averages, cases=cases,
+                           jobs=list(jobs.items())[::-1], now=time())
+
+
+@app.get("/code/<kind>/<name>")
+def code(kind, name):
+    if kind not in ("solvers", "animations") or name not in wb.plugins(kind):
+        abort(404)
+    return render_template("viewer.html", name=kind + "/" + name + ".py",
+                           document=wb.plugins(kind)[name].read_text(encoding="utf-8-sig"))
+
+
+@app.get("/crop/<source>/<target>")
+def crop(source, target):
+    if source not in wb.assets("sources") or target not in wb.assets("targets"):
+        abort(404)
+    with Image.open(wb.assets("targets")[target]) as gif:
+        size = gif.size if request.args.get("native") == "1" else (1, 1)
+    scale = 320 / max(size)
+    with Image.open(wb.assets("sources")[source]) as original:
+        preview = ImageOps.fit(ImageOps.exif_transpose(original),
+                               tuple(max(1, round(n * scale)) for n in size))
+        file = BytesIO()
+        preview.save(file, format="PNG")
+    file.seek(0)
+    return send_file(file, mimetype="image/png")
 
 
 @app.get("/files/<path:name>")
@@ -63,6 +148,37 @@ def media(name):
             ".gif", ".jpg", ".jpeg", ".png", ".webp", ".json", ".csv", ".npy"}:
         abort(404)
     return send_file(path, conditional=True)
+
+
+@app.get("/frames/<path:name>")
+def frames(name):
+    """Decode once into a bounded contact sheet for frame-accurate canvas playback."""
+    path = (wb.DATA / name).resolve()
+    if (not path.is_relative_to(wb.DATA.resolve()) or not path.is_file()
+            or path.name not in {"laugh.gif", "roundtrip.gif"}):
+        abort(404)
+    with Image.open(path) as image:
+        count = image.n_frames
+        columns = math.ceil(math.sqrt(count * image.height / image.width))
+        columns = min(count, columns)
+        rows = math.ceil(count / columns)
+        ratio = min(1, 3600 / max(columns * image.width, rows * image.height))
+        width, height = max(1, int(image.width * ratio)), max(1, int(image.height * ratio))
+        sheet = Image.new("RGB", (width * columns, height * rows))
+        delays = []
+        for i in range(count):
+            image.seek(i)
+            delays.append(image.info.get("duration") or 50)
+            frame = image.convert("RGB")
+            if ratio < 1:
+                frame = frame.resize((width, height))
+            sheet.paste(frame, (i % columns * width, i // columns * height))
+    file = BytesIO()
+    sheet.save(file, format="PNG", compress_level=1)
+    file.seek(0)
+    response = send_file(file, mimetype="image/png")
+    response.headers["X-Timeline"] = json.dumps([columns, width, height, delays])
+    return response
 
 
 @app.get("/view/<path:name>")
@@ -97,7 +213,7 @@ def viewer(name):
 
 @app.get("/tasks")
 def task_panel():
-    return render_template("tasks.html", jobs=list(jobs.items())[::-1])
+    return render_template("tasks.html", jobs=list(jobs.items())[::-1], now=time())
 
 
 def validate_code(path, kind):
@@ -168,7 +284,7 @@ def upload(kind):
         flash("标识已存在，请使用新名称")
     except (ValueError, OSError, SyntaxError, KeyError) as exc:
         flash("上传失败 · " + str(exc))
-    return redirect(url_for("index") + "#assets")
+    return redirect(url_for("index", page="algorithms" if kind in ("solvers", "animations") else "assets"))
 
 
 @app.post("/run")
@@ -184,21 +300,25 @@ def start():
             raise ValueError("请先选择一份已保存的排列")
     except ValueError as exc:
         flash(str(exc))
-        return redirect(url_for("index") + "#run")
+        return redirect(url_for("index", page="experiment"))
     task = uuid4().hex[:10]
     phases = {"all": ["求解", "渲染", "导出", "评测"], "solve": ["求解"],
               "render": ["渲染", "导出"], "evaluate": ["评测"]}
-    jobs[task] = dict(steps=["排队", *phases[action], "完成"], current="排队", error="", result="")
+    display = wb.runs()[parent]["config"].copy() if parent else config
+    if action == "render":
+        display["animation"] = config["animation"]
+    jobs[task] = dict(config=display, started=time(), steps=["排队", "准备素材", *phases[action], "完成"], current="排队", error="", result="")
     def advance(stage, **details):
         jobs[task] = jobs[task] | {"current": stage} | details
     def run():
         try:
+            advance("准备素材")
             key = wb.execute(config, action, parent, advance)
-            advance("完成", result=key)
+            advance("完成", result=key, ended=time())
         except Exception as exc:
-            advance(jobs[task]["current"], error=str(exc) or type(exc).__name__)
+            advance(jobs[task]["current"], error=str(exc) or type(exc).__name__, ended=time())
     worker.submit(run)
-    return redirect(url_for("index") + "#run")
+    return redirect(url_for("index", page="queue"))
 
 
 if __name__ == "__main__":

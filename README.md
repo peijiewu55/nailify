@@ -2,22 +2,25 @@
 
 ## 本地实验工作台
 
-在项目目录执行以下命令，然后打开 <http://127.0.0.1:5051/>。推荐 Python 3.11–3.13。网页只监听本机。首次打开即可查看向日葵示例的两份 GIF、像素排列和评测结果。
+在项目目录执行以下命令，然后打开 <http://127.0.0.1:5051/>。推荐 Python 3.11–3.13。网页只监听本机。首次打开即可切换四组向日葵全帧实验，查看 GIF、像素排列和评测结果。详见[四种算法的实验对照及消融记录](docs/experiments.md)。
 
 ```sh
 python -m pip install -r requirements.txt
 python web/app.py
 ```
 
-点击「运行实验」可选原图、目标、求解器、动画及参数。新实验可单独求解或运行全部阶段。有排列后，在「已有排列」选择实验，再选择动画并点击「用所选排列渲染」，会保存一个新的组合目录。「重新评测」会更新选中实验的评测和汇总。队列一次执行一个任务，刷新任务状态可看进度。运行期间请保持服务开启。网页与命令行使用同一套实验流程。
+- **实验总览与画廊**。切换精选实验，按原图、算法、尺寸、帧数筛选本机记录。收藏保存在当前浏览器。勾选 2–4 项即可同步对比，支持暂停、逐帧、拖动时间轴、切换纯笑动作或往返动画。
+- **新建实验与任务中心**。选择快速、标准、高清、原生或自定义规格，查看原图取景。单独求解后可通过已有排列更换动画或重新评测。服务运行期间队列逐项执行，可切换页面，任务中心自动显示进度。
+- **性能分析**。切换本机实验和内置六图成绩，按统一条件查看均值、散点图、雷达图和逐样例热力图。雷达图对组内每项指标按最小值与最大值缩放，越外越优，相同值居中。
+- **素材管理与算法管理**。分别上传静态原图、目标 GIF、单文件求解器和动画算法，支持拖放。上传的 Python 代码以本机权限执行，请仅导入已审查的文件。
 
 ### 安装评测依赖
 
-正式评测使用组员维护的 [benchmark](https://github.com/sm1leyK/nailify-benchmark)，本项目记录评分代码的独立版本。初次安装时在 PowerShell 执行以下命令。如果已有副本，直接把环境变量指向包含 `benchmark/evaluation.py` 的目录，并在同一终端启动工作台。
+正式评测使用组员维护的 [benchmark](https://github.com/sm1leyK/nailify-benchmark)，本项目记录评分代码的独立版本。初次安装时在 PowerShell 执行以下命令。已有副本请先切换到下方固定提交，再将环境变量指向包含 `benchmark/evaluation.py` 的目录，并在同一终端启动工作台。
 
 ```powershell
 git clone https://github.com/sm1leyK/nailify-benchmark.git .benchmark/upstream
-git -C .benchmark/upstream checkout --detach bd4912de0ed5ec08ee0349cef165efb8861185d6
+git -C .benchmark/upstream checkout --detach bbdf9f491343d9c3e94bc00bfe3e380a1e54fd23
 $env:NAILIFY_BENCHMARK = (Resolve-Path .benchmark/upstream).Path
 python web/app.py
 ```
@@ -32,10 +35,10 @@ python web/app.py
 - 完整实验内有 `assignments.npy`、纯笑动作 `laugh.gif`、每轮回原图的 `roundtrip.gif`、`metrics.json` 和 `run.json`。记录含像素尺寸、取样帧号、时长、参数、素材与算法摘要、各阶段耗时。仅求解或仅渲染的实验可随后单独评测。
 - `data/summaries/per_case.csv` 保存已评测实验，`averages.csv` 按目标、裁剪、尺寸、目标帧数、种子、优化参数和评分包分组。每组取参与求解器的共同样例，同一算法版本、同一原图保留最新一份已评测结果，避免重复渲染改变均分。
 
-仓库示例使用 [Don McCulley 的向日葵照片（CC0）](https://commons.wikimedia.org/wiki/File:Sunflower_Public_Domain.jpg)，以及组内提供的 `e94c105494eef01fe3ee53dea6fe9925bd317d73.gif`（保存为 `data/targets/nailong-laugh/original.gif`）。据组员说明，该 GIF 来自允许公开转载和修改的表情包站，标注为 AI 生成。原始出处和权利归属未能独立核实，本项目按组内决定用于演示。输入均保留原文件，示例实验使用 32×32、8 个目标帧、上方取景以及居中裁剪的向日葵。复现命令如下，每次运行会得到新的实验目录。
+仓库示例使用 [Don McCulley 的向日葵照片（CC0）](https://commons.wikimedia.org/wiki/File:Sunflower_Public_Domain.jpg)，以及组内提供的 `e94c105494eef01fe3ee53dea6fe9925bd317d73.gif`（保存为 `data/targets/nailong-laugh/original.gif`）。据组员说明，该 GIF 来自允许公开转载和修改的表情包站，标注为 AI 生成。原始出处和权利归属未能独立核实，本项目按组内决定用于演示。输入均保留原文件，四组示例使用 108×144、全部 86 个目标帧、居中裁剪的向日葵与 soft 动画。四个求解器为 tiled、multiscale、joint_tiles、stoa。精选记录由 data/featured.json 指定。复现命令如下，每次运行会得到新的实验目录。
 
 ```sh
-python workbench.py all
+python workbench.py all --solver stoa --side 0 --frames 86 --animation soft --no-close_loop
 python workbench.py solve --solver tiled --side 64 --frames 16
 python workbench.py render --parent <上一步输出的实验路径> --animation flow
 python workbench.py evaluate --parent <要评测的实验路径>
@@ -45,7 +48,7 @@ python workbench.py evaluate --parent <要评测的实验路径>
 
 ## 原有命令行与历史实验
 
-给定一张静态照片和一段目标 GIF，每一帧重新排布同一批 RGB 像素，使它们尽量拼成目标画面，同时减少从原图到第一帧及后续帧之间的移动。默认目标是工作区里的正方形奶龙 GIF。
+给定一张静态照片和一段目标 GIF，每一帧重新排布同一批 RGB 像素，使它们尽量拼成目标画面，同时减少从原图到第一帧及后续帧之间的移动。本机若有 naiwa-square 则旧命令行默认选择它，否则使用仓库内置的 nailong-laugh。
 
 ## 本地运行
 
@@ -88,7 +91,7 @@ GIF 导出按整段时间线取整，并跳过会产生小于 20 毫秒延时的
 
 ## 复现对照
 
-评分基于小组的 [Nailify Benchmark v1.1-dev](https://github.com/sm1leyK/nailify-benchmark/tree/v1.1-dev)，采集版本为 `bd4912de0ed5ec08ee0349cef165efb8861185d6`。从 Nailify 目录执行：
+评分基于小组的 [Nailify Benchmark v1.1-dev](https://github.com/sm1leyK/nailify-benchmark/tree/v1.1-dev)，采集版本为 `bbdf9f491343d9c3e94bc00bfe3e380a1e54fd23`。从 Nailify 目录执行：
 
 ```sh
 git clone --branch v1.1-dev --depth 1 https://github.com/sm1leyK/nailify-benchmark.git .benchmark/upstream
@@ -152,3 +155,17 @@ Quick 的六个合成实例中，八轮交换几乎没有改善初始化结果�
 - [咖啡 128×128、86 帧的补充对照](results/coffee-solver-comparison.html) 使用不同网格和帧数。累计路程从 536.02 降至 100.95 像素。本表的咖啡样本从 38.40 降至 36.34 像素。
 
 相关方法见 [Obamify 源码](https://github.com/Spu7Nix/obamify/tree/a47c288397362a4da2d67d78c4097bdcf9bc90fc)，示例照片来源见 [benchmark 素材说明](https://github.com/sm1leyK/nailify-benchmark/blob/v1.1-dev/data/development/ATTRIBUTION.md)。
+
+
+## 内置照片来源
+
+取自固定版本的 benchmark 开发集，均为 CC0 1.0。
+
+| 发布文件 | 作者或机构 | 来源 | 权利说明 |
+| --- | --- | --- | --- |
+| sunflower.jpg | Don McCulley | [Sunflower Public Domain](https://commons.wikimedia.org/wiki/File:Sunflower_Public_Domain.jpg) | CC0 1.0 |
+| ocean.jpg | Saral Shots | [Waves in sea](https://commons.wikimedia.org/wiki/File:Waves_in_sea.jpg) | CC0 1.0 |
+| cat.jpg | Whisper788 | [Cat sunbathing](https://commons.wikimedia.org/wiki/File:Cat_sunbathing.jpg) | CC0 1.0 |
+| street.jpg | Omina006 | [Street city](https://commons.wikimedia.org/wiki/File:Street_city.jpg) | CC0 1.0 |
+| coffee.jpg | www.Pixel.la Free Stock Photos | [Coffee cup seen from above](https://commons.wikimedia.org/wiki/File:Coffee_cup_seen_from_above.jpg) | CC0 1.0 |
+| butterfly.jpg | Umar2z | [Picture of butterfly](https://commons.wikimedia.org/wiki/File:Picture_of_butterfly.jpg) | CC0 1.0 |
