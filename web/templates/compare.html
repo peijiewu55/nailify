@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "ui.html" import help %}
+{% block content %}
+<div class="row"><h2>同步播放 {{help('以第一组为基准，按实际毫秒对齐。较短的动画在末帧等待，逐帧操作沿第一组的编码帧移动。')}}</h2><a href="/gallery">从画廊选择 2–4 项 →</a></div>
+{% if comparison %}
+<section class="panel" id="player">
+<div class="screens">
+{% for r in comparison %}<figure data-key="{{r.key}}"><canvas></canvas><figcaption>{{r.config.solver}} · {{r.config.animation}}<br>{{r.config.source}} · {{r.width}}×{{r.height}} · {{r.config.frames}} 帧</figcaption></figure>{% endfor %}
+</div>
+<div class="toolbar">
+<select id="mode" aria-label="动画类型"><option value="roundtrip">往返动画</option><option value="laugh">笑动作</option></select>
+<button id="restart">↻ 重播</button><button id="prev">上一帧</button><button class="primary" id="pause">暂停</button><button id="next">下一帧</button>
+<output id="clock">加载中…</output>
+</div>
+<input type="range" min="0" max="1" value="0" id="timeline" aria-label="播放进度">
+</section>
+<h2>指标对照 {{help('颜色标出各项最优值。括号为相对首列的数值变化，向下箭头表示越低越好。')}}</h2>
+{% if comparison|map(attribute="config.source")|unique|list|length>1 or comparison|map(attribute="config.target")|unique|list|length>1 or comparison|map(attribute="config.frames")|unique|list|length>1 or comparison|map(attribute="config.side")|unique|list|length>1 %}<p class="notice">实验条件不同，建议只比较视觉效果。</p>{% endif %}
+<div class="scroll"><table><thead><tr><th>指标</th>{% for r in comparison %}<th>{{r.config.solver}}<br><small>{{r.id}}</small></th>{% endfor %}</tr></thead>
+<tbody>
+{% for k,label in [('ssim','SSIM ↑'),('rgb_mse','RGB MSE ↓'),('objective','参考代价 ↓'),('cumulative_mean_move_pixels','累计移动 px ↓'),('solve_seconds','求解 s ↓'),('render_seconds','渲染 s ↓')] %}
+<tr><th>{{label}}</th>{% for r in comparison %}{% set v=r.get(k,r.metrics.get(k)) %}<td data-value="{{v if v!=none else ''}}">{{ ('%.4f' if k=='ssim' else '%.2f')|format(v) if v!=none else '—'}}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody></table></div>
+<script defer src="/static/compare.js"></script>
+{% else %}请先完成一次渲染。{% endif %}
+{% endblock %}

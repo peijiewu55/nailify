@@ -211,7 +211,8 @@ def summarize():
         group = json.dumps(condition, sort_keys=True)
         scores = {k: m[k] for k in ("ssim", "rgb_mse", "gmsd", "objective", "cumulative_mean_move_pixels")}
         scores["solve_seconds"] = r["solve_seconds"]
-        rows.append(dict(run=key, source=c["source"], solver=c["solver"], animation=c["animation"], **condition, **scores))
+        rows.append(dict(run=key, source=c["source"], solver=c["solver"], animation=c["animation"],
+                         solver_sha256=r["solver_sha256"], **condition, **scores))
         method = (c["solver"], r["solver_sha256"])
         groups[group][method].setdefault((c["source"], r["inputs"]["source"]), scores)
     averages = []

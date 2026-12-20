@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "ui.html" import metrics, links, help %}
+{% block content %}
+<div class="counts">
+{% for title,n,url in [('原图素材',sources|length,'assets'),('求解器',solvers|length,'algorithms'),('动画算法',animations|length,'algorithms'),('实验记录',records|length,'gallery')] %}
+<a href="/{{url}}"><span>{{title}}</span><strong>{{n}}</strong></a>
+{% endfor %}
+</div>
+{% set examples=featured or choices[:4] %}
+{% if examples %}
+<section class="panel hero">
+  <div class="row"><h2>精选实验 {{help('切换求解器查看同规格实验，进入算法对比可逐帧查看。')}}</h2>
+  <a href="/compare">同步对比 ↗</a></div>
+  <div class="tabs">
+  {% for r in examples %}<button data-example="{{loop.index0}}" aria-pressed="{{'true' if loop.first else 'false'}}">{{r.config.solver}}</button>{% endfor %}
+  </div>
+  {% for r in examples %}
+  <div class="example" {% if not loop.first %}hidden{% endif %}>
+    <div class="triptych">
+    {% for title,src,label in [('原图',sources[r.config.source].url,r.config.source),('像素重排','/files/'+r.key+'/roundtrip.gif',r.config.solver+' / '+r.config.animation),('目标 GIF',targets[r.config.target].url,r.config.target)] %}
+      <figure><img src="{{src}}" alt="{{title}}" {% if loop.index==2 %}class="motion"{% endif %}><figcaption>{{title}} <span>{{label}}</span></figcaption></figure>
+    {% endfor %}
+    </div>
+    <div class="row"><span>{{r.width}} × {{r.height}} 像素　·　{{r.config.frames}} 个目标帧　·　{{r.output.roundtrip.duration_ms / 1000}} 秒往返</span><button class="quiet replay">↻ 从原图重播</button></div>
+    {{metrics(r)}}{{links(r)}}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+<div class="row"><h2>最近实验</h2><a href="/gallery">查看全部 →</a></div>
+{% for r in records[:5] %}
+<a class="recent" href="/gallery?id={{r.id}}"><img src="{{sources[r.config.source].url}}" alt=""><b>{{r.config.source}}</b><span>{{r.config.solver}} / {{r.config.animation}}</span><span>{{r.width}} × {{r.height}} · {{r.config.frames}} 帧</span><span>{{r.status}} ↗</span></a>
+{% else %}还没有实验。{% endfor %}
+{% endblock %}

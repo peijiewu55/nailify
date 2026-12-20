@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "ui.html" import help %}
+{% block content %}
+{% if averages %}
+<div class="row"><label>共同实验条件 {{help('按目标、尺寸、采样、求解参数和评分包分组，仅汇总参与方法都完成的样例。每个样例每个求解器版本取最新成绩。')}}<select id="condition"></select></label>
+<div class="links"><a href="/view/summaries/photo-suite.json">内置六图 ↗</a><a href="/view/summaries/per_case.csv">本机逐次成绩 ↗</a><a href="/view/summaries/averages.csv">本机平均成绩 ↗</a></div></div>
+<div id="summary" class="scroll"></div>
+<div id="plots" class="grid"></div>
+<h2>逐样例表现</h2>
+<div class="toolbar"><select id="measure" aria-label="热力图指标"></select><span>颜色越深，组内表现越好。</span></div>
+<div id="heat" class="scroll"></div>
+<script id="stats" type="application/json">{{[averages,cases]|tojson}}</script>
+<script defer src="/static/analytics.js"></script>
+{% else %}<p>完成评测后即可查看分析。</p>{% endif %}
+{% endblock %}
