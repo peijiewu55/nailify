@@ -25,7 +25,7 @@ from nailify import load_case, measure
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
-PIN = "bd4912de0ed5ec08ee0349cef165efb8861185d6"
+PIN = "bbdf9f491343d9c3e94bc00bfe3e380a1e54fd23"
 DEFAULT = {"source": "sunflower", "target": "nailong-laugh", "solver": "multiscale",
            "animation": "soft", "side": 32, "frames": 8, "crop": "top", "seed": 12345,
            "motion_weight": 0.1, "sweeps": 8, "close_loop": True}
@@ -77,11 +77,13 @@ def revision(path):
 def official(source, targets, assignment, seed):
     default = ROOT / ".benchmark/upstream"
     if not default.exists():
-        default = ROOT / ".benchmark" / ("sm1leyK-nailify-benchmark-" + PIN[:7])
+        default = ROOT / ".benchmark" / ("nailify-benchmark-" + PIN)
     folder = Path(os.environ.get("NAILIFY_BENCHMARK", default)).resolve()
     if not (folder / "benchmark/evaluation.py").is_file():
         raise ValueError("未找到 benchmark，请按 README 配置 NAILIFY_BENCHMARK，再点击重新评测。")
     commit = revision(folder) if (folder / ".git").exists() else None
+    if commit and commit != PIN:
+        raise ValueError(f"请将 benchmark 切换到 {PIN} 并重启工作台，当前版本为 {commit}")
     # Hash the scoring package so a modified checkout or archive is distinguishable.
     signature = hashlib.sha256()
     for path in sorted((folder / "benchmark").rglob("*.py")):

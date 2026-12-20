@@ -3,8 +3,23 @@ __pycache__/
 .nailify-deps/
 .benchmark*/
 results/
-# Track the two example inputs and one reproducible run; all other experiments are local.
+# Track the example inputs and selected full runs; all other experiments are local.
 data/sources/*
+!data/sources/butterfly/
+data/sources/butterfly/*
+!data/sources/butterfly/original.jpg
+!data/sources/ocean/
+data/sources/ocean/*
+!data/sources/ocean/original.jpg
+!data/sources/cat/
+data/sources/cat/*
+!data/sources/cat/original.jpg
+!data/sources/coffee/
+data/sources/coffee/*
+!data/sources/coffee/original.jpg
+!data/sources/street/
+data/sources/street/*
+!data/sources/street/original.jpg
 !data/sources/sunflower/
 data/sources/sunflower/*
 !data/sources/sunflower/original.jpg

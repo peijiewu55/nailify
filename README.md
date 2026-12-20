@@ -17,7 +17,7 @@ python web/app.py
 
 ```powershell
 git clone https://github.com/sm1leyK/nailify-benchmark.git .benchmark/upstream
-git -C .benchmark/upstream checkout --detach bd4912de0ed5ec08ee0349cef165efb8861185d6
+git -C .benchmark/upstream checkout --detach bbdf9f491343d9c3e94bc00bfe3e380a1e54fd23
 $env:NAILIFY_BENCHMARK = (Resolve-Path .benchmark/upstream).Path
 python web/app.py
 ```
@@ -88,7 +88,7 @@ GIF 导出按整段时间线取整，并跳过会产生小于 20 毫秒延时的
 
 ## 复现对照
 
-评分基于小组的 [Nailify Benchmark v1.1-dev](https://github.com/sm1leyK/nailify-benchmark/tree/v1.1-dev)，采集版本为 `bd4912de0ed5ec08ee0349cef165efb8861185d6`。从 Nailify 目录执行：
+评分基于小组的 [Nailify Benchmark v1.1-dev](https://github.com/sm1leyK/nailify-benchmark/tree/v1.1-dev)，采集版本为 `bbdf9f491343d9c3e94bc00bfe3e380a1e54fd23`。从 Nailify 目录执行：
 
 ```sh
 git clone --branch v1.1-dev --depth 1 https://github.com/sm1leyK/nailify-benchmark.git .benchmark/upstream
@@ -152,3 +152,17 @@ Quick 的六个合成实例中，八轮交换几乎没有改善初始化结果�
 - [咖啡 128×128、86 帧的补充对照](results/coffee-solver-comparison.html) 使用不同网格和帧数。累计路程从 536.02 降至 100.95 像素。本表的咖啡样本从 38.40 降至 36.34 像素。
 
 相关方法见 [Obamify 源码](https://github.com/Spu7Nix/obamify/tree/a47c288397362a4da2d67d78c4097bdcf9bc90fc)，示例照片来源见 [benchmark 素材说明](https://github.com/sm1leyK/nailify-benchmark/blob/v1.1-dev/data/development/ATTRIBUTION.md)。
+
+
+## 内置照片来源
+
+取自固定版本的 benchmark 开发集，均为 CC0 1.0。
+
+| 发布文件 | 作者或机构 | 来源 | 权利说明 |
+| --- | --- | --- | --- |
+| sunflower.jpg | Don McCulley | [Sunflower Public Domain](https://commons.wikimedia.org/wiki/File:Sunflower_Public_Domain.jpg) | CC0 1.0 |
+| ocean.jpg | Saral Shots | [Waves in sea](https://commons.wikimedia.org/wiki/File:Waves_in_sea.jpg) | CC0 1.0 |
+| cat.jpg | Whisper788 | [Cat sunbathing](https://commons.wikimedia.org/wiki/File:Cat_sunbathing.jpg) | CC0 1.0 |
+| street.jpg | Omina006 | [Street city](https://commons.wikimedia.org/wiki/File:Street_city.jpg) | CC0 1.0 |
+| coffee.jpg | www.Pixel.la Free Stock Photos | [Coffee cup seen from above](https://commons.wikimedia.org/wiki/File:Coffee_cup_seen_from_above.jpg) | CC0 1.0 |
+| butterfly.jpg | Umar2z | [Picture of butterfly](https://commons.wikimedia.org/wiki/File:Picture_of_butterfly.jpg) | CC0 1.0 |
