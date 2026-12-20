@@ -2,14 +2,14 @@
 
 ## 本地实验工作台
 
-在项目目录执行以下命令，然后打开 <http://127.0.0.1:5051/>。推荐 Python 3.11–3.13。网页只监听本机。首次打开即可切换四组向日葵全帧实验，查看 GIF、像素排列和评测结果。详见[四种算法的实验对照及消融记录](docs/experiments.md)。
+在项目目录执行以下命令，然后打开 <http://127.0.0.1:5051/>。推荐 Python 3.11–3.13。网页只监听本机。首次打开即可切换五组向日葵全帧实验，查看 GIF、像素排列和评测结果。详见[五种算法的实验对照及消融记录](docs/experiments.md)和[服务器自动更新说明](deploy/README.md)。
 
 ```sh
 python -m pip install -r requirements.txt
 python web/app.py
 ```
 
-- **实验总览与画廊**。切换精选实验，按原图、算法、尺寸、帧数筛选本机记录。收藏保存在当前浏览器。勾选 2–4 项即可同步对比，支持暂停、逐帧、拖动时间轴、切换纯笑动作或往返动画。
+- **实验总览与画廊**。切换精选实验，按原图、算法、尺寸、帧数筛选本机记录。收藏保存在当前浏览器。勾选 2–5 项即可同步对比，支持暂停、逐帧、拖动时间轴、切换纯笑动作或往返动画。
 - **新建实验与任务中心**。选择快速、标准、高清、原生或自定义规格，查看原图取景。单独求解后可通过已有排列更换动画或重新评测。服务运行期间队列逐项执行，可切换页面，任务中心自动显示进度。
 - **性能分析**。切换本机实验和内置六图成绩，按统一条件查看均值、散点图、雷达图和逐样例热力图。雷达图对组内每项指标按最小值与最大值缩放，越外越优，相同值居中。
 - **素材管理与算法管理**。分别上传静态原图、目标 GIF、单文件求解器和动画算法，支持拖放。上传的 Python 代码以本机权限执行，请仅导入已审查的文件。
@@ -35,10 +35,11 @@ python web/app.py
 - 完整实验内有 `assignments.npy`、纯笑动作 `laugh.gif`、每轮回原图的 `roundtrip.gif`、`metrics.json` 和 `run.json`。记录含像素尺寸、取样帧号、时长、参数、素材与算法摘要、各阶段耗时。仅求解或仅渲染的实验可随后单独评测。
 - `data/summaries/per_case.csv` 保存已评测实验，`averages.csv` 按目标、裁剪、尺寸、目标帧数、种子、优化参数和评分包分组。每组取参与求解器的共同样例，同一算法版本、同一原图保留最新一份已评测结果，避免重复渲染改变均分。
 
-仓库示例使用 [Don McCulley 的向日葵照片（CC0）](https://commons.wikimedia.org/wiki/File:Sunflower_Public_Domain.jpg)，以及组内提供的 `e94c105494eef01fe3ee53dea6fe9925bd317d73.gif`（保存为 `data/targets/nailong-laugh/original.gif`）。据组员说明，该 GIF 来自允许公开转载和修改的表情包站，标注为 AI 生成。原始出处和权利归属未能独立核实，本项目按组内决定用于演示。输入均保留原文件，四组示例使用 108×144、全部 86 个目标帧、居中裁剪的向日葵与 soft 动画。四个求解器为 tiled、multiscale、joint_tiles、stoa。精选记录由 data/featured.json 指定。复现命令如下，每次运行会得到新的实验目录。
+仓库示例使用 [Don McCulley 的向日葵照片（CC0）](https://commons.wikimedia.org/wiki/File:Sunflower_Public_Domain.jpg)，以及组内提供的 `e94c105494eef01fe3ee53dea6fe9925bd317d73.gif`（保存为 `data/targets/nailong-laugh/original.gif`）。据组员说明，该 GIF 来自允许公开转载和修改的表情包站，标注为 AI 生成。原始出处和权利归属未能独立核实，本项目按组内决定用于演示。输入均保留原文件，五组示例使用 108×144、全部 86 个目标帧、居中裁剪的向日葵与 soft 动画。求解器为 tiled、multiscale、joint_tiles、stoa 和 palette。精选记录由 data/featured.json 指定。每次运行会得到新的实验目录。
 
 ```sh
 python workbench.py all --solver stoa --side 0 --frames 86 --animation soft --no-close_loop
+python workbench.py all --solver palette --side 0 --frames 86 --animation soft --no-close_loop
 python workbench.py solve --solver tiled --side 64 --frames 16
 python workbench.py render --parent <上一步输出的实验路径> --animation flow
 python workbench.py evaluate --parent <要评测的实验路径>

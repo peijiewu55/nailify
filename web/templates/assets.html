@@ -5,7 +5,7 @@
 <h2>{{title}}</h2>
 <div class="library">{% for name,item in collection.items() %}
 <div class="panel"><a href="{{item.url}}" target="_blank" rel="noopener"><img src="{{item.url}}" alt="{{name}}"></a>
-<h3>{{name}}</h3><p>{{item.width}} × {{item.height}} · {{item.format}} · {{item.frames}} 帧</p><a href="/experiment?{{param}}={{name}}">用于实验 →</a></div>
+<h3>{{name}}</h3><p>{{item.width}} × {{item.height}} · {{item.format}} · {{item.frames}} 帧</p>{% if 'experiment' in pages %}<a href="/experiment?{{param}}={{name}}">用于实验 →</a>{% endif %}</div>
 {% endfor %}</div>{% endfor %}
-<div class="grid">{{upload('sources','原图','image/*')}}{{upload('targets','目标 GIF','.gif')}}</div>
+{% if 'experiment' in pages %}<div class="grid">{{upload('sources','原图','image/*')}}{{upload('targets','目标 GIF','.gif')}}</div>{% endif %}
 {% endblock %}

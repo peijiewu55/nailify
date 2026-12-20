@@ -6,8 +6,8 @@
 <div class="grid">
 {% for name in collection %}<article class="panel"><div class="row"><h3>{{name}}</h3><small>{{ records|selectattr('config.'+param,'equalto',name)|list|length }} 条记录</small></div>
 <p>{{descriptions[kind,name]}}</p>
-<div class="row"><a href="/code/{{kind}}/{{name}}" target="_blank" rel="noopener">查看源码 ↗</a><a href="/experiment?{{param}}={{name}}">用于实验 →</a></div>
+{% if 'experiment' in pages %}<div class="row"><a href="/code/{{kind}}/{{name}}" target="_blank" rel="noopener">查看源码 ↗</a><a href="/experiment?{{param}}={{name}}">用于实验 →</a></div>{% endif %}
 </article>{% endfor %}
 </div>{% endfor %}
-<div class="grid">{{upload('solvers','求解器','.py')}}{{upload('animations','动画算法','.py')}}</div>
+{% if 'experiment' in pages %}<div class="grid">{{upload('solvers','求解器','.py')}}{{upload('animations','动画算法','.py')}}</div>{% endif %}
 {% endblock %}

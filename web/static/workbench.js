@@ -63,7 +63,7 @@ all('[data-example]').forEach((tab,index) => {
     all('[data-example]').forEach(button => button.setAttribute('aria-pressed', button === tab));
     all('.example').forEach((screen,i) => {
       screen.hidden = i !== index;
-      if (!screen.hidden) replay(screen);
+      if (!screen.hidden) screen.querySelector('.motion').loading = 'eager';
     });
   };
 });
@@ -73,6 +73,12 @@ if (one('.experiment')) {
   const [sources, targets] = JSON.parse(one('#materials').textContent);
   const fields = one('.experiment').elements;
   const preset = one('#preset');
+  fields.solver.onchange = () => {
+    const palette = fields.solver.value === 'palette';
+    one('#palette-note').hidden = !palette;
+    for (const key of ['motion_weight', 'sweeps', 'close_loop']) fields[key].disabled = palette;
+  };
+  fields.solver.onchange();
   function preview() {
     const source = fields.source.value, target = fields.target.value;
     if (!sources[source] || !targets[target]) return;
@@ -142,7 +148,8 @@ if (one('#cards')) {
   };
   one('#selection').onsubmit = event => {
     const n = all('#cards input:checked').length;
-    if (n<2 || n>4) { event.preventDefault(); alert('请选择 2 至 4 组带动画的实验。'); }
+    const limit = Number(event.currentTarget.dataset.limit);
+    if (n<2 || n>limit) { event.preventDefault(); alert('请选择 2 至 '+limit+' 组带动画的实验。'); }
   };
   filter();
 }

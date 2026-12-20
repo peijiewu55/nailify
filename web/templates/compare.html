@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "ui.html" import help %}
 {% block content %}
-<div class="row"><h2>同步播放 {{help('以第一组为基准，按实际毫秒对齐。较短的动画在末帧等待，逐帧操作沿第一组的编码帧移动。')}}</h2><a href="/gallery">从画廊选择 2–4 项 →</a></div>
+<div class="row"><h2>同步播放 {{help('以第一组为基准，按实际毫秒对齐。较短的动画在末帧等待，逐帧操作沿第一组的编码帧移动。')}}</h2><a href="/gallery">从画廊选择 2–{{compare_limit}} 项 →</a></div>
 {% if comparison %}
 <section class="panel" id="player">
 <div class="screens">

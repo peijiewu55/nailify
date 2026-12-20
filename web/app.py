@@ -29,6 +29,7 @@ app.config.update(SECRET_KEY=secrets.token_hex(32), MAX_CONTENT_LENGTH=64 * 1024
                   TRUSTED_HOSTS=["127.0.0.1", "localhost"])
 worker = ThreadPoolExecutor(max_workers=1)
 jobs = {}
+COMPARE_LIMIT = 5
 
 
 @app.before_request
@@ -105,14 +106,14 @@ def index(page):
                 descriptions[kind, name] = doc or "暂无算法说明"
     selected = request.args.getlist("id")
     choices = [r for r in records if r.get("output")]
-    comparison = [r for uid in selected[:4] for r in choices if r["id"] == uid]
+    comparison = [r for uid in selected[:COMPARE_LIMIT] for r in choices if r["id"] == uid]
     if not selected:
-        comparison = [r for r in featured if r.get("output")][:4] or choices[:4]
+        comparison = ([r for r in featured if r.get("output")] or choices)[:COMPARE_LIMIT]
     averages, cases = analysis_data() if page == "analytics" else ([], [])
     return render_template(page + ".html", pages=PAGES, page=page, records=records,
                            featured=featured, sources=sources, targets=targets,
                            solvers=solvers, animations=animations, descriptions=descriptions,
-                           choices=choices, comparison=comparison,
+                           choices=choices, comparison=comparison, compare_limit=COMPARE_LIMIT,
                            averages=averages, cases=cases,
                            jobs=list(jobs.items())[::-1], now=time())
 
@@ -251,7 +252,9 @@ def upload(kind):
         if not re.fullmatch(r"[a-z][a-z0-9_-]{0,47}", name) or name in {"con", "prn", "aux", "nul", *["com"+str(i) for i in range(1,10)], *["lpt"+str(i) for i in range(1,10)]}:
             raise ValueError("标识须以小写字母开头，最多 48 位，可含数字、下划线和连字符，请避开系统保留名")
         code = kind in ("solvers", "animations")
-        base = wb.ROOT / kind if code else wb.DATA / kind
+        if code and name in wb.plugins(kind):
+            raise FileExistsError(name)
+        base = wb.UPLOADS / kind if code else wb.DATA / kind
         with TemporaryDirectory(dir=base) as tmp:
             path = Path(tmp) / "upload"
             file.save(path)

@@ -6,7 +6,7 @@
 <a href="/{{url}}"><span>{{title}}</span><strong>{{n}}</strong></a>
 {% endfor %}
 </div>
-{% set examples=featured or choices[:4] %}
+{% set examples=featured or choices[:compare_limit] %}
 {% if examples %}
 <section class="panel hero">
   <div class="row"><h2>精选实验 {{help('切换求解器查看同规格实验，进入算法对比可逐帧查看。')}}</h2>
@@ -18,7 +18,7 @@
   <div class="example" {% if not loop.first %}hidden{% endif %}>
     <div class="triptych">
     {% for title,src,label in [('原图',sources[r.config.source].url,r.config.source),('像素重排','/files/'+r.key+'/roundtrip.gif',r.config.solver+' / '+r.config.animation),('目标 GIF',targets[r.config.target].url,r.config.target)] %}
-      <figure><img src="{{src}}" alt="{{title}}" {% if loop.index==2 %}class="motion"{% endif %}><figcaption>{{title}} <span>{{label}}</span></figcaption></figure>
+      <figure><img loading="lazy" src="{{src}}" alt="{{title}}" {% if loop.index==2 %}class="motion"{% endif %}><figcaption>{{title}} <span>{{label}}</span></figcaption></figure>
     {% endfor %}
     </div>
     <div class="row"><span>{{r.width}} × {{r.height}} 像素　·　{{r.config.frames}} 个目标帧　·　{{r.output.roundtrip.duration_ms / 1000}} 秒往返</span><button class="quiet replay">↻ 从原图重播</button></div>

@@ -24,7 +24,9 @@ from exporters.gif import write_gif
 from nailify import load_case, measure
 
 ROOT = Path(__file__).resolve().parent
-DATA = ROOT / "data"
+STATE = Path(os.environ.get("NAILIFY_STATE", ROOT)).resolve()
+DATA = STATE / "data"
+UPLOADS = STATE / "uploads" if STATE != ROOT else ROOT
 PIN = "bbdf9f491343d9c3e94bc00bfe3e380a1e54fd23"
 DEFAULT = {"source": "sunflower", "target": "nailong-laugh", "solver": "multiscale",
            "animation": "soft", "side": 32, "frames": 8, "crop": "top", "seed": 12345,
@@ -50,7 +52,10 @@ def assets(kind):
 
 
 def plugins(kind):
-    return {p.stem: p for p in sorted((ROOT / kind).glob("*.py")) if not p.name.startswith("_")}
+    # Release plugins take precedence over a private upload with the same name.
+    paths = {p.stem: p for base in dict.fromkeys((UPLOADS, ROOT))
+             for p in (base / kind).glob("*.py") if not p.name.startswith("_")}
+    return dict(sorted(paths.items()))
 
 
 def plugin(kind, name):
@@ -67,6 +72,8 @@ def runs():
 
 
 def revision(path):
+    if path == ROOT and (ROOT / ".revision").is_file():
+        return (ROOT / ".revision").read_text(encoding="ascii").strip()
     try:
         return subprocess.check_output(["git", "-C", str(path), "rev-parse", "HEAD"],
                                        stderr=subprocess.DEVNULL, text=True).strip()

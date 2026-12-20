@@ -35,6 +35,9 @@ data/sources/sunflower/joint_tiles__soft/*
 !data/sources/sunflower/stoa__soft/
 data/sources/sunflower/stoa__soft/*
 !data/sources/sunflower/stoa__soft/nailong-laugh__native__86f__c521db09b4/
+!data/sources/sunflower/palette__soft/
+data/sources/sunflower/palette__soft/*
+!data/sources/sunflower/palette__soft/nailong-laugh__native__86f__7cbb5060a3/
 data/targets/*
 !data/targets/nailong-laugh/
 data/targets/nailong-laugh/*
