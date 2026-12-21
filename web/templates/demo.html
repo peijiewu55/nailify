@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#103c30">
+<title>Nailify · 像素重排演示</title>
+{% if offline %}<style>{{css|safe}}</style>{% else %}<link rel="stylesheet" href="/static/demo.css">{% endif %}
+</head>
+<body>
+{% macro flower() -%}
+<svg class="flower" aria-hidden="true" viewBox="0 0 16 16" fill="none" shape-rendering="crispEdges">
+<path fill="#8AC999" d="M7 10h2v6H7zm2 3h2v-2h4v2h-2v1H9zM7 14H4v-1H2v-2h3v1h2z"/>
+<path fill="#FFCE3D" d="M7 0h2v2h2V1h2v3h2v3h-2v2h1v2h-4v1H6v-1H2V9h1V7H1V4h2V1h2v1h2z"/>
+<path fill="#F6A31E" d="M5 4h1V3h4v1h1v4h-1v1H6V8H5z"/><path fill="#65391D" d="M6 4h4v4H6z"/><path fill="#AC6A23" d="M6 4h2v2H6z"/>
+</svg>
+{%- endmacro %}
+{% macro icon(name) -%}<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-{{name}}"/></svg>{%- endmacro %}
+<svg xmlns="http://www.w3.org/2000/svg" hidden>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+<symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/></symbol>
+<symbol id="i-replay" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.5 7M4 5v6h6"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 3v18l14-9z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4h5v16H5zm9 0h5v16h-5z"/></symbol>
+<symbol id="i-step" viewBox="0 0 24 24"><path d="M18 5v14"/><path fill="currentColor" stroke="none" d="M5 5v14l11-7z"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.2m3.6 0h.2m3.6 0h.2m3.6 0h.2M6 12h.2m3.6 0h.2m3.6 0h.2m3.6 0h.2M9 15.5h6"/></symbol>
+</svg>
+<header>
+  <div class="brand">{{flower()}}Nailify</div>
+  <nav aria-label="演示章节">
+    {% for title in ['实验总览','同步对比','性能分析','算法原理'] %}<button data-tab="{{loop.index0}}" aria-pressed="{{'true' if loop.first else 'false'}}">{{title}}</button>{% endfor %}
+  </nav>
+  <div class="tools">
+    <button id="status" title="查看演示资源加载情况"><i></i><span>正在准备</span></button>
+    <button id="keys" title="快捷键  ? " aria-label="快捷键">{{icon('key')}}</button>
+    <button id="full" title="全屏  F" aria-label="全屏">{{icon('expand')}}</button>
+  </div>
+</header>
+<main>
+<section id="player">
+  <div class="heading">
+    <div><h1 id="headline">从向日葵到奶龙</h1><p id="subtitle">15,552 个像素只换位置，保留原来的颜色。</p></div>
+    <div id="methods" class="segments" aria-label="选择求解器"></div>
+    <div id="mode-note" hidden>108 × 144 像素　·　86 个目标帧　·　Soft</div>
+  </div>
+  <div class="theater">
+    <div id="triptych" class="screens">
+      <figure><div class="art"><canvas id="source" width="324" height="432"></canvas></div><figcaption>原图 <small>向日葵</small></figcaption></figure>
+      <span class="arrow" aria-hidden="true"></span>
+      <figure class="lead"><div class="art"><canvas id="result" width="108" height="144"></canvas></div><figcaption>像素重排 <small id="chosen"></small></figcaption></figure>
+      <span class="arrow flip" aria-hidden="true"></span>
+      <figure><div class="art"><canvas id="target" width="108" height="144"></canvas></div><figcaption>目标动画 <small>奶龙大笑</small></figcaption></figure>
+    </div>
+    <div id="five" class="screens" hidden></div>
+    <div class="transport">
+      <div class="actions">
+        <button id="restart" title="从头重播  R" aria-label="从头重播">{{icon('replay')}}</button>
+        <button id="prev" title="上一帧  ←" aria-label="上一帧">{{icon('step')}}</button>
+        <button id="play" aria-label="暂停" title="播放或暂停  空格">{{icon('pause')}}</button>
+        <button id="next" title="下一帧  →" aria-label="下一帧">{{icon('step')}}</button>
+      </div>
+      <div class="timeline">
+        <div><b id="phase"></b><span id="frame"></span><output id="clock"></output></div>
+        <input type="range" min="0" max="8950" step="1" value="0" id="seek" aria-label="播放进度">
+      </div>
+      <div class="options">
+        <label><select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option selected value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+        <div class="switch"><button id="round" aria-pressed="true">往返</button><button id="laugh" aria-pressed="false" title="循环播放往返动画中的 4.30 秒笑动作">只看笑动作</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="readout"></div>
+</section>
+<section id="analysis" hidden>
+  <div class="heading"><div><h1>性能分析</h1><p id="condition"></p></div>
+    <div id="suite" class="segments"><button aria-pressed="true">向日葵全帧</button><button aria-pressed="false">六图平均</button></div>
+  </div>
+  <div class="sheet"><div id="measures" class="measures"></div>
+    <div id="bars"></div><p id="insight"></p>
+  </div>
+  <div class="scroll" id="table"></div>
+  <p class="note">Benchmark {{manifest.benchmark}}　·　得分基于目标帧的像素排列。计时为单次本机实测，硬件与负载会影响结果。</p>
+</section>
+<section id="principles" hidden>
+  <div class="heading"><div><h1>算法原理</h1><p>每帧的每个源像素恰好使用一次。五种求解器如何兼顾颜色和移动？</p></div>
+    <div class="segments" id="explain-methods" aria-label="选择算法原理"></div>
+  </div>
+  <div class="lesson">
+    <div class="diagram"><div id="schema"></div><div class="legend" id="legend"></div></div>
+    <div class="guide"><div class="eyebrow" id="lesson-name"></div><h2 id="idea"></h2>
+      <div id="steps"></div>
+      <div class="lesson-actions"><button id="advance">下一步 →</button><button id="example">看实验效果 ↗</button></div>
+    </div>
+  </div>
+</section>
+</main>
+<dialog id="loader" aria-labelledby="prepare-title">
+  <div class="prepare-title">{{flower()}}<h2 id="prepare-title">准备演示资源</h2><b id="percent"></b></div>
+  <progress id="progress" max="1" value="0"></progress>
+  <p id="volume" role="status">读取图像与实验记录…</p>
+  <div id="checklist"></div>
+  <div class="load-actions"><button id="dismiss">先看性能分析</button><button id="retry" hidden>重试</button><button id="enter" disabled>等待首组动画</button></div>
+</dialog>
+<dialog id="shortcuts" aria-labelledby="short-title">
+  <h2 id="short-title">演示快捷键</h2>
+  {% for key, label in [('1 – 4','切换四个章节'),('空格','播放或暂停'),('←  →','逐帧查看 · 原理页切换步骤'),('R','从头重播'),('F','切换全屏'),('?','显示快捷键')] %}
+  <div class="key-row"><span>{{label}}</span><kbd>{{key}}</kbd></div>
+  {% endfor %}
+  <form method="dialog"><button>知道了</button></form>
+</dialog>
+<script type="application/json" id="manifest">{{manifest|tojson}}</script>
+{% if offline %}<script type="application/json" id="pack">{{embedded|tojson}}</script><script>{{js|safe}}</script>{% else %}<script src="/static/demo.js"></script>{% endif %}
+</body></html>

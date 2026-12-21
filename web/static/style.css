@@ -129,6 +129,9 @@ pre { overflow:auto; background:white; border:1px solid var(--line); padding:20p
 .login input { font-size:16px; font-weight:400; padding:10px 14px }
 .login-card>a:last-child { text-align:center; font-size:14px }
 .account form { margin:0 }
+.demo-link { background:#174536; color:#fff; font-weight:600; padding:11px 17px; border-radius:10px; white-space:nowrap }
+.demo-link span { margin-right:5px; font-size:.86em; color:var(--sun) }
+.demo-link:hover { background:#235d47; text-decoration:none }
 .filepath { overflow-wrap:anywhere }
 .viewer nav { display:flex; gap:20px }
 @media(max-width:1100px) {

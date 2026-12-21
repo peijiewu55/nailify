@@ -24,6 +24,7 @@
 <main>
 <header><h1>{{pages[page]}}</h1>
 <div class="row account">
+<a class="demo-link" href="/demo" target="_blank" rel="noopener"><span aria-hidden="true">▶</span> 演示模式</a>
 {% if 'experiment' in pages and page!='experiment' %}<a class="primary" href="/experiment">＋ 新建实验</a>{% endif %}
 {% if access=='member' %}<form method="post" action="/logout"><button type="submit">退出登录</button></form>
 {% elif access=='guest' %}<a class="primary" href="/login">登录工作台 →</a>{% endif %}

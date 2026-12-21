@@ -89,7 +89,7 @@ elif os.environ["NAILIFY_MODE"] == "gallery":
     @app.before_request
     def readonly():
         if request.method not in {"GET", "HEAD"} or request.endpoint not in {
-                "index", "static", "media", "viewer", "frames"}:
+                "index", "static", "media", "viewer", "frames", "demo", "demo_file"}:
             abort(403)
         if request.endpoint == "viewer" and request.args.get("page", 1, type=int) > 10000:
             abort(404)

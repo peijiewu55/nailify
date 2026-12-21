@@ -23,6 +23,7 @@ from flask import Flask, abort, flash, redirect, render_template, request, send_
 from PIL import Image, ImageOps
 import numpy as np
 import workbench as wb
+from web.demo import presentation
 
 app = Flask(__name__)
 app.config.update(SECRET_KEY=secrets.token_hex(32), MAX_CONTENT_LENGTH=64 * 1024 ** 2,
@@ -116,6 +117,19 @@ def index(page):
                            choices=choices, comparison=comparison, compare_limit=COMPARE_LIMIT,
                            averages=averages, cases=cases,
                            jobs=list(jobs.items())[::-1], now=time())
+
+
+@app.get("/demo")
+def demo():
+    return render_template("demo.html", manifest=presentation()[0], offline=False)
+
+
+@app.get("/demo/files/<name>")
+def demo_file(name):
+    data = presentation()[1].get(name)
+    if data is None:
+        abort(404)
+    return send_file(BytesIO(data), download_name=name, etag=name.split(".")[0], conditional=True)
 
 
 @app.get("/code/<kind>/<name>")
