@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录工作台 · Nailify</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="login">
+  <main>
+    <section class="panel login-card">
+      <a class="brand" href="/"><i aria-hidden="true"></i>Nailify</a>
+      <div><h1>登录工作台</h1><p>上传素材和算法，运行实验，查看小组共享记录。</p></div>
+      {% if error %}<p role="alert" class="notice">{{error}}</p>{% endif %}
+      <form method="post" action="/login">
+        <label>账号<input name="username" autocomplete="username" maxlength="64" required autofocus></label>
+        <label>密码<input type="password" name="password" autocomplete="current-password" maxlength="256" required></label>
+        <button class="primary" type="submit">登录</button>
+      </form>
+      <a href="/">以访客身份浏览 →</a>
+    </section>
+  </main>
+</body>
+</html>

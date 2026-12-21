@@ -1,0 +1,76 @@
+# Render NAILIFY_IP with the public IPv4 address during host installation.
+map $nailify_access $nailify_backend {
+    default 127.0.0.1:5052;
+    member  127.0.0.1:5051;
+}
+map $nailify_access $nailify_cookie {
+    default "";
+    member "nailify_private=$cookie_nailify_private";
+}
+
+# Existing updater health probes remain on the server loopback address.
+server {
+    listen 127.0.0.1:80;
+    location / {
+        proxy_set_header Host localhost;
+        proxy_pass http://127.0.0.1:5052;
+    }
+}
+server {
+    listen 80 default_server;
+    server_name NAILIFY_IP;
+    location ^~ /.well-known/acme-challenge/ { root /var/www/nailify; }
+    location / { return 308 https://NAILIFY_IP$request_uri; }
+}
+server {
+    listen 443 ssl default_server;
+    server_name NAILIFY_IP;
+    ssl_certificate /etc/letsencrypt/live/nailify-ip/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/nailify-ip/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    server_tokens off;
+    if ($host != NAILIFY_IP) { return 421; }
+    client_max_body_size 64m;
+    proxy_read_timeout 120s;
+    proxy_hide_header Referrer-Policy;
+    add_header Referrer-Policy same-origin always;
+    location = /_session {
+        internal;
+        proxy_method GET;
+        proxy_pass http://127.0.0.1:5053/check;
+        proxy_pass_request_body off;
+        proxy_pass_request_headers off;
+        proxy_set_header Host localhost;
+        proxy_set_header Content-Length "";
+        proxy_set_header Cookie $http_cookie;
+    }
+    location ~ ^/(login|logout)$ {
+        access_log off;
+        client_max_body_size 4k;
+        proxy_pass_request_headers off;
+        proxy_set_header Host localhost;
+        proxy_set_header Origin $http_origin;
+        proxy_set_header Content-Type $content_type;
+        proxy_set_header Cookie $http_cookie;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_pass http://127.0.0.1:5053;
+    }
+    location / {
+        auth_request /_session;
+        auth_request_set $nailify_access $upstream_http_x_nailify_access;
+        proxy_pass_request_headers off;
+        proxy_set_header Host localhost;
+        proxy_set_header Content-Type $content_type;
+        proxy_set_header Cookie $nailify_cookie;
+        proxy_set_header X-Nailify-Access $nailify_access;
+        proxy_set_header Range $http_range;
+        proxy_set_header If-None-Match $http_if_none_match;
+        proxy_set_header If-Modified-Since $http_if_modified_since;
+        proxy_cookie_flags ~ secure httponly samesite=strict;
+        proxy_hide_header Referrer-Policy;
+        proxy_hide_header Cache-Control;
+        add_header Cache-Control "private, no-store" always;
+        add_header Referrer-Policy same-origin always;
+        proxy_pass http://$nailify_backend;
+    }
+}

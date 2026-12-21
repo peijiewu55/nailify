@@ -1,3 +1,7 @@
+window.addEventListener('pageshow', event => {
+  if (event.persisted && document.querySelector('.account form')) location.reload();
+});
+
 for (const zone of document.querySelectorAll(".drop")) {
   const input = zone.querySelector("input"), caption = zone.querySelector("span");
   // The transparent native input covers the whole zone and handles clicks and drops.

@@ -1,0 +1,29 @@
+[Unit]
+Description=Nailify team login
+After=network.target
+
+[Service]
+DynamicUser=yes
+WorkingDirectory=/opt/nailify/login
+Environment=PYTHONPATH=/opt/nailify/packages
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/nailify/site.env
+LoadCredential=account:/etc/nailify/account
+ExecStart=/usr/bin/python3 -m gunicorn --workers 1 --threads 3 --timeout 30 --bind 127.0.0.1:5053 --worker-tmp-dir /dev/shm "auth:service()"
+Restart=on-failure
+RestartSec=2
+ProtectHome=yes
+ProtectSystem=strict
+PrivateDevices=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+InaccessiblePaths=/var/lib/nailify
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=240M
+TasksMax=16
+
+[Install]
+WantedBy=multi-user.target

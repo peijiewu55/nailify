@@ -16,7 +16,7 @@ python workbench.py all --solver palette --side 0 --frames 86 --animation soft -
 
 ## 已部署实例的维护
 
-服务器主动通过 HTTPS 只读拉取公开仓库。更新过程中不需要在 GitHub 保存 SSH 私钥、向公网开放工作台或上传本地未提交的文件。公开站仅展示仓库内的实验。工作台仍通过 SSH 隧道使用。
+服务器主动通过 HTTPS 只读拉取公开仓库。更新过程中不需要在 GitHub 保存 SSH 私钥或上传本地未提交的文件。访客仅能看到仓库内置的实验。通过网站登录可进入小组共享的完整工作台，原有 SSH 隧道仍可使用。
 
 - `nailify-update.timer` 调用同名的 oneshot 服务。独立的 `nailify-update` 系统用户负责拉取 `main`，裸仓库缓存位于 `/var/cache/nailify-update/repo.git`。只接受快进更新。
 - `nailify-build` 在隔离网络和私有数据的临时环境中验证插件接口、16×16 四帧试算、精选排列、页面和公开权限，并生成 CSV 和 PNG 播放缓存。准备失败时继续使用原版本。依赖由管理员单独安装，更新器不会自动执行仓库里的安装脚本。更改依赖时请先通知管理员。
@@ -44,3 +44,12 @@ sudo python3 -I /opt/nailify/admin/update.py --rollback
 ```
 
 在 `main` 修复后，用 `sudo systemctl enable --now nailify-update.timer` 恢复自动更新。发布决策的离线测试在 Linux 仓库根目录运行 `python3 -m unittest -v deploy.test_update`。
+
+## 线上登录和插件运行
+
+HTTPS 入口由 Nginx 管理。HTTP 只提供证书验证和 HTTPS 跳转，回环地址上的更新检查继续使用原端口。Nginx 每次请求都向本机登录服务核对会话，再转发至访客站或工作台。工作台、访客服务和鉴权服务仅绑定回环地址。登录有效期 8 小时，退出使本次会话立即失效。共享账号意味着所有登录成员可查看同一批素材、算法和实验。
+
+- `deploy/login/` 是独立安装组件。主机副本位于 `/opt/nailify/login`，通过 `nailify-auth.service` 启动，保持单个 Gunicorn 进程。Nginx 配置中的 `NAILIFY_IP` 在安装时替换。鉴权服务通过 systemd 凭据接收用户名和 scrypt 哈希。勿将真实凭据写入仓库。重启鉴权服务会使所有登录失效。测试使用随机密码，可执行 `python -m unittest -v deploy.login.test_auth`。
+- `nailify-cert.timer` 每天检查两次 IP 证书续期，续期成功后重新加载 Nginx。可用 `systemctl list-timers nailify-cert.timer` 和 `sudo journalctl -u nailify-cert.service` 检查续期。保留 80 端口用于 HTTP-01 验证。
+- 登录后上传的 Python 插件在 Bubblewrap 子进程运行，工作台单元需要允许 AF_NETLINK 来创建独立网络命名空间。子进程只能访问只读 Python 运行环境、选中的插件和本次计算输入，数据通过有大小限制的数组与帧字节返回。隔离进程失败时不在工作台内直接执行。单次插件运行限 15 分钟。仓库内置算法和本地模式仍在进程内执行，合并 PR 和本地上传前务必审查代码。
+- 轻量服务器限制单张素材或单帧不超过 3200 万像素，同时排队及执行最多 6 个实验。新求解每帧上限 65536 像素、全部目标帧合计 200 万像素、优化最多 64 轮。原生向日葵样例和 128² 全帧预设均可使用。

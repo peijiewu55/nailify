@@ -35,7 +35,7 @@ COMPARE_LIMIT = 5
 @app.before_request
 def validate_request():
     session.setdefault("token", secrets.token_urlsafe(24))
-    if request.method == "POST" and not secrets.compare_digest(request.form.get("token", ""), session["token"]):
+    if request.method == "POST" and not secrets.compare_digest(request.form.get("token", "").encode(), session["token"].encode()):
         abort(403)
 
 
@@ -267,6 +267,8 @@ def upload(kind):
                     f.write(path.read_bytes())
             else:
                 with Image.open(path) as img:
+                    if wb.STATE != wb.ROOT and img.width * img.height > 32_000_000:
+                        raise ValueError("服务器单张图片或 GIF 单帧上限为 3200 万像素")
                     ext = {"PNG": ".png", "JPEG": ".jpg", "WEBP": ".webp", "GIF": ".gif"}.get(img.format)
                     if not ext or (kind == "targets" and (img.format != "GIF" or img.n_frames < 2)):
                         raise ValueError("目标需要动态 GIF，原图支持 PNG/JPEG/WebP/GIF")
@@ -301,6 +303,17 @@ def start():
         parent = request.form.get("parent") if action in ("render", "evaluate") else None
         if action in ("render", "evaluate") and parent not in wb.runs():
             raise ValueError("请先选择一份已保存的排列")
+        if wb.STATE != wb.ROOT:
+            if sum("ended" not in job for job in jobs.values()) >= 6:
+                raise ValueError("服务器队列已满，请等待当前实验完成")
+            if not parent:
+                c = config
+                with Image.open(wb.assets("targets")[c["target"]]) as gif:
+                    area = c["side"] ** 2 if c["side"] else gif.width * gif.height
+                    if not 1 <= c["frames"] <= gif.n_frames:
+                        raise ValueError("请选择有效的目标帧数")
+                if area > 65536 or area * c["frames"] > 2_000_000 or c["sweeps"] > 64:
+                    raise ValueError("服务器每帧最多 65536 像素，总计最多 200 万像素，最多 64 轮。请降低规格或在本机运行。")
     except ValueError as exc:
         flash(str(exc))
         return redirect(url_for("index", page="experiment"))

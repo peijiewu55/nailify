@@ -60,6 +60,9 @@ def plugins(kind):
 
 def plugin(kind, name):
     path = plugins(kind)[name]
+    if STATE != ROOT and path.parent == UPLOADS / kind:
+        from isolated_plugin import Uploaded
+        return Uploaded(path)
     spec = importlib.util.spec_from_file_location(kind + "_" + name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
